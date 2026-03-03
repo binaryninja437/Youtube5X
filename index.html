@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Content Engine</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --red: #ff0000; --red-dim: #cc0000; --accent: #ff4444; --glow: rgba(255,0,0,0.35); --bg: #0a0a0a; --card: rgba(255,255,255,0.04); --border: rgba(255,255,255,0.08); --text: #f0f0f0; --muted: rgba(255,255,255,0.4); }
+  html, body { height: 100%; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse 80% 60% at 20% 10%, rgba(255,0,0,0.07) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 80% 90%, rgba(180,0,255,0.06) 0%, transparent 60%), radial-gradient(ellipse 70% 40% at 50% 50%, rgba(255,60,0,0.04) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+  body::after { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+  .particles { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .particle { position: absolute; border-radius: 50%; background: var(--red); opacity: 0; animation: float linear infinite; }
+  @keyframes float { 0% { transform: translateY(100vh) scale(0); opacity: 0; } 10% { opacity: 0.6; } 90% { opacity: 0.2; } 100% { transform: translateY(-10vh) scale(1); opacity: 0; } }
+  .page { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; gap: 40px; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 100px; border: 1px solid rgba(255,0,0,0.3); background: rgba(255,0,0,0.08); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,100,100,0.9); animation: fadeDown 0.6s ease both; }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: #ff4444; box-shadow: 0 0 8px #ff4444; animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.7); } }
+  .headline { text-align: center; animation: fadeDown 0.7s ease 0.1s both; }
+  .headline h1 { font-size: clamp(36px, 6vw, 72px); font-weight: 900; line-height: 1.05; letter-spacing: -0.03em; background: linear-gradient(135deg, #ffffff 0%, rgba(255,255,255,0.6) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .headline h1 span { background: linear-gradient(135deg, #ff4444, #ff0000, #cc0000); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .headline p { margin-top: 14px; font-size: 16px; color: var(--muted); font-weight: 400; max-width: 480px; margin-left: auto; margin-right: auto; line-height: 1.6; }
+  .card { width: 100%; max-width: 600px; background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 40px; backdrop-filter: blur(20px); position: relative; overflow: hidden; animation: fadeUp 0.8s ease 0.2s both; box-shadow: 0 0 0 1px rgba(255,255,255,0.04), 0 24px 80px rgba(0,0,0,0.6), 0 0 60px rgba(255,0,0,0.04); }
+  .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,80,80,0.5), transparent); }
+  .input-group { position: relative; margin-bottom: 20px; }
+  .input-label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .input-label svg { opacity: 0.6; }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .yt-icon { position: absolute; left: 18px; width: 24px; height: 24px; pointer-events: none; z-index: 2; transition: opacity 0.2s; }
+  input[type="url"] { width: 100%; padding: 18px 18px 18px 54px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text); font-size: 15px; font-family: 'Inter', sans-serif; font-weight: 400; outline: none; transition: border-color 0.25s, box-shadow 0.25s, background 0.25s; caret-color: var(--red); }
+  input[type="url"]::placeholder { color: rgba(255,255,255,0.22); }
+  input[type="url"]:focus { border-color: rgba(255,60,60,0.5); background: rgba(255,255,255,0.06); box-shadow: 0 0 0 3px rgba(255,0,0,0.1), 0 0 20px rgba(255,0,0,0.06); }
+  input[type="url"].valid { border-color: rgba(50,205,100,0.5); box-shadow: 0 0 0 3px rgba(50,205,100,0.08); }
+  input[type="url"].invalid { border-color: rgba(255,80,80,0.5); box-shadow: 0 0 0 3px rgba(255,0,0,0.1); }
+  .input-hint { font-size: 12px; color: var(--muted); margin-top: 8px; padding-left: 2px; min-height: 16px; transition: color 0.2s; }
+  .input-hint.ok { color: #4ade80; }
+  .input-hint.err { color: #f87171; }
+  .thumb-preview { display: none; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); position: relative; margin-bottom: 20px; animation: fadeUp 0.3s ease both; }
+  .thumb-preview.show { display: block; }
+  .thumb-preview img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+  .thumb-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 50%); display: flex; align-items: flex-end; padding: 14px 16px; }
+  .thumb-title { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.85); line-height: 1.4; max-height: 36px; overflow: hidden; }
+  .platforms { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 100px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.5); transition: all 0.2s; }
+  .pill.active { border-color: rgba(255,60,60,0.4); background: rgba(255,0,0,0.1); color: rgba(255,150,150,0.9); }
+  .pill-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .btn-wrap { position: relative; }
+  .btn { width: 100%; padding: 18px; border-radius: 14px; border: none; cursor: pointer; font-size: 15px; font-weight: 700; font-family: 'Inter', sans-serif; letter-spacing: 0.02em; position: relative; overflow: hidden; transition: transform 0.15s, box-shadow 0.2s, filter 0.2s; background: linear-gradient(135deg, #ff3333 0%, #cc0000 100%); color: white; box-shadow: 0 4px 24px rgba(255,0,0,0.3), 0 0 0 1px rgba(255,80,80,0.2); }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 32px rgba(255,0,0,0.45), 0 0 0 1px rgba(255,80,80,0.3); filter: brightness(1.1); }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:disabled { cursor: not-allowed; opacity: 0.6; filter: grayscale(0.3); }
+  .btn::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent); transition: left 0.4s ease; }
+  .btn:hover::before { left: 100%; }
+  .btn-inner { display: flex; align-items: center; justify-content: center; gap: 10px; position: relative; z-index: 1; }
+  .spinner { display: none; width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.2); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .progress-wrap { display: none; margin-top: 20px; flex-direction: column; gap: 12px; animation: fadeUp 0.3s ease both; }
+  .progress-wrap.show { display: flex; }
+  .progress-step { display: flex; align-items: center; gap: 12px; font-size: 13px; color: rgba(255,255,255,0.35); transition: color 0.3s; }
+  .progress-step.active { color: rgba(255,255,255,0.8); }
+  .progress-step.done { color: #4ade80; }
+  .step-icon { width: 28px; height: 28px; border-radius: 50%; border: 1px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; transition: all 0.3s; }
+  .progress-step.active .step-icon { background: rgba(255,60,60,0.15); border-color: rgba(255,60,60,0.5); color: #ff6060; }
+  .progress-step.done .step-icon { background: rgba(74,222,128,0.15); border-color: rgba(74,222,128,0.4); }
+  .step-bar { flex: 1; height: 2px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+  .step-bar-fill { height: 100%; border-radius: 2px; width: 0%; transition: width 0.6s ease; background: linear-gradient(90deg, #ff3333, #ff8888); }
+  .toast { position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(80px); background: rgba(20,20,20,0.95); border: 1px solid var(--border); border-radius: 14px; padding: 14px 22px; display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; backdrop-filter: blur(20px); box-shadow: 0 16px 48px rgba(0,0,0,0.5); z-index: 100; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s; opacity: 0; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast-icon { font-size: 18px; }
+  .toast.success { border-color: rgba(74,222,128,0.3); }
+  .toast.error { border-color: rgba(255,80,80,0.3); }
+  .stats { display: flex; gap: 0; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; width: 100%; max-width: 600px; background: rgba(255,255,255,0.02); animation: fadeUp 0.9s ease 0.3s both; }
+  .stat { flex: 1; padding: 18px; text-align: center; position: relative; }
+  .stat + .stat::before { content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 1px; background: var(--border); }
+  .stat-num { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, #fff, rgba(255,255,255,0.6)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .stat-label { font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 3px; }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .success-overlay { display: none; position: absolute; inset: 0; border-radius: 24px; background: rgba(10,10,10,0.92); backdrop-filter: blur(10px); flex-direction: column; align-items: center; justify-content: center; gap: 16px; z-index: 10; animation: fadeUp 0.4s ease both; }
+  .success-overlay.show { display: flex; }
+  .success-check { width: 72px; height: 72px; border-radius: 50%; background: rgba(74,222,128,0.1); border: 2px solid rgba(74,222,128,0.4); display: flex; align-items: center; justify-content: center; font-size: 32px; animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both; }
+  @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .success-title { font-size: 22px; font-weight: 800; color: #4ade80; }
+  .success-sub { font-size: 14px; color: var(--muted); text-align: center; max-width: 280px; line-height: 1.5; }
+  .btn-again { margin-top: 8px; padding: 10px 24px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: white; font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif; cursor: pointer; transition: background 0.2s; }
+  .btn-again:hover { background: rgba(255,255,255,0.1); }
+</style>
+</head>
+<body>
+<div class="particles" id="particles"></div>
+<div class="page">
+  <div class="badge"><span class="badge-dot"></span>AI Content Engine · Make.com</div>
+  <div class="headline">
+    <h1>Turn any video into<br><span>5x content</span> instantly</h1>
+    <p>Paste a YouTube URL and watch AI generate LinkedIn posts, X threads, Instagram captions, newsletters, and blog articles — all saved to Notion.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-num">5x</div><div class="stat-label">Outputs</div></div>
+    <div class="stat"><div class="stat-num">AI</div><div class="stat-label">Powered</div></div>
+    <div class="stat"><div class="stat-num">Notion</div><div class="stat-label">Saved To</div></div>
+    <div class="stat"><div class="stat-num">~60s</div><div class="stat-label">Run Time</div></div>
+  </div>
+  <div class="card" id="card">
+    <div class="success-overlay" id="successOverlay">
+      <div class="success-check">V</div>
+      <div class="success-title">Workflow triggered!</div>
+      <div class="success-sub">Your content is being generated. Check Notion in about 60 seconds.</div>
+      <button class="btn-again" onclick="resetForm()">Run another video</button>
+    </div>
+    <div class="input-group">
+      <div class="input-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M3 8a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/></svg>
+        YouTube URL
+      </div>
+      <div class="input-wrap">
+        <svg class="yt-icon" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="6" fill="#FF0000"/><path d="M19.6 7.4a2 2 0 00-1.4-1.4C16.8 5.6 12 5.6 12 5.6s-4.8 0-6.2.4a2 2 0 00-1.4 1.4C4 8.8 4 12 4 12s0 3.2.4 4.6a2 2 0 001.4 1.4c1.4.4 6.2.4 6.2.4s4.8 0 6.2-.4a2 2 0 001.4-1.4c.4-1.4.4-4.6.4-4.6s0-3.2-.4-4.6z" fill="white"/><path d="M10 15l5-3-5-3v6z" fill="#FF0000"/></svg>
+        <input type="url" id="urlInput" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="input-hint" id="inputHint">Paste any YouTube video URL to get started</div>
+    </div>
+    <div class="thumb-preview" id="thumbPreview">
+      <img id="thumbImg" src="" alt="Thumbnail" />
+      <div class="thumb-overlay"><div class="thumb-title" id="thumbTitle">Loading preview...</div></div>
+    </div>
+    <div class="platforms">
+      <div class="pill active"><span class="pill-dot"></span>LinkedIn</div>
+      <div class="pill active"><span class="pill-dot"></span>X / Twitter</div>
+      <div class="pill active"><span class="pill-dot"></span>Instagram</div>
+      <div class="pill active"><span class="pill-dot"></span>Newsletter</div>
+      <div class="pill active"><span class="pill-dot"></span>Blog Post</div>
+      <div class="pill active"><span class="pill-dot"></span>Notion</div>
+    </div>
+    <iframe name="makeWebhookTarget" style="display:none" aria-hidden="true"></iframe>
+    <form id="webhookForm" method="POST" action="https://hook.eu1.make.com/lkk2zh2iorq5qkm2ct6nhtef4e7egftc" target="makeWebhookTarget" enctype="application/x-www-form-urlencoded" style="display:none">
+      <input type="hidden" name="video_url" id="webhookVideoUrl" value="">
+    </form>
+    <div class="btn-wrap">
+      <button class="btn" id="submitBtn" onclick="triggerWorkflow()" disabled>
+        <div class="btn-inner" id="btnInner">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Generate Content
+        </div>
+      </button>
+    </div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-step" id="step1"><div class="step-icon">1</div><span>Sending to Make.com</span><div class="step-bar"><div class="step-bar-fill" id="bar1"></div></div></div>
+      <div class="progress-step" id="step2"><div class="step-icon">2</div><span>Fetching video data</span><div class="step-bar"><div class="step-bar-fill" id="bar2"></div></div></div>
+      <div class="progress-step" id="step3"><div class="step-icon">3</div><span>AI generating content</span><div class="step-bar"><div class="step-bar-fill" id="bar3"></div></div></div>
+      <div class="progress-step" id="step4"><div class="step-icon">4</div><span>Saving to Notion</span><div class="step-bar"><div class="step-bar-fill" id="bar4"></div></div></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"><span class="toast-icon" id="toastIcon"></span><span id="toastMsg"></span></div>
+<script>
+  const WEBHOOK_URL = 'https://hook.eu1.make.com/lkk2zh2iorq5qkm2ct6nhtef4e7egftc';
+  (function spawnParticles() {
+    const container = document.getElementById('particles');
+    for (let i = 0; i < 18; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const size = Math.random() * 3 + 1;
+      p.style.cssText = 'width:'+size+'px; height:'+size+'px; left:'+Math.random()*100+'%; animation-duration:'+(8+Math.random()*12)+'s; animation-delay:'+Math.random()*10+'s; opacity:0;';
+      container.appendChild(p);
+    }
+  })();
+  function extractVideoId(url) {
+    try { const u = new URL(url); if (u.hostname.includes('youtube.com')) return u.searchParams.get('v'); if (u.hostname === 'youtu.be') return u.pathname.slice(1); } catch {} return null;
+  }
+  const input = document.getElementById('urlInput');
+  const hint = document.getElementById('inputHint');
+  const submitBtn = document.getElementById('submitBtn');
+  const thumb = document.getElementById('thumbPreview');
+  const thumbImg = document.getElementById('thumbImg');
+  const thumbTitle = document.getElementById('thumbTitle');
+  let debounceTimer;
+  input.addEventListener('input', () => { clearTimeout(debounceTimer); const val = input.value.trim(); if (!val) { reset(); return; } debounceTimer = setTimeout(() => validate(val), 400); });
+  function reset() { input.className = ''; hint.className = 'input-hint'; hint.textContent = 'Paste any YouTube video URL to get started'; thumb.classList.remove('show'); submitBtn.disabled = true; }
+  function validate(url) {
+    const id = extractVideoId(url);
+    if (!id) { input.className = 'invalid'; hint.className = 'input-hint err'; hint.textContent = 'Not a valid YouTube URL'; thumb.classList.remove('show'); submitBtn.disabled = true; return; }
+    input.className = 'valid'; hint.className = 'input-hint ok'; hint.textContent = 'Ready - video ID: ' + id; submitBtn.disabled = false;
+    thumbImg.src = 'https://img.youtube.com/vi/'+id+'/mqdefault.jpg'; thumbImg.onload = () => thumb.classList.add('show'); thumbTitle.textContent = 'YouTube Video - Ready to process';
+  }
+  async function triggerWorkflow() {
+    const raw = input.value.trim(); const videoId = extractVideoId(raw); if (!videoId) return;
+    const url = 'https://www.youtube.com/watch?v=' + videoId;
+    submitBtn.disabled = true;
+    document.getElementById('btnInner').innerHTML = '<div class="spinner" style="display:block"></div> Triggering workflow...';
+    const progressWrap = document.getElementById('progressWrap'); progressWrap.classList.add('show'); runProgress();
+    try {
+      let accepted = false;
+      try { const res = await fetch(WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video_url: url }) }); if (res.ok) accepted = true; } catch (_) {}
+      if (!accepted) { await fetch(WEBHOOK_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ video_url: url }) }); }
+      await delay(600); await finishProgress(); showSuccess();
+    } catch (err) { resetBtn(); showToast('error', 'X', 'Failed: ' + err.message); console.error(err); }
+  }
+  function activateStep(n, fill = true) { const step = document.getElementById('step'+n); const bar = document.getElementById('bar'+n); step.className = 'progress-step active'; if (fill) setTimeout(() => { bar.style.width = '100%'; }, 50); }
+  function doneStep(n) { const step = document.getElementById('step'+n); const icon = step.querySelector('.step-icon'); step.className = 'progress-step done'; icon.textContent = 'V'; }
+  function runProgress() { activateStep(1); setTimeout(() => { doneStep(1); activateStep(2); }, 900); setTimeout(() => { doneStep(2); activateStep(3); }, 2000); }
+  async function finishProgress() { doneStep(3); activateStep(4); await delay(700); doneStep(4); await delay(300); }
+  function showSuccess() { document.getElementById('successOverlay').classList.add('show'); showToast('success', 'ok', 'Workflow triggered! Notion will update shortly.'); }
+  function resetForm() {
+    document.getElementById('successOverlay').classList.remove('show'); input.value = ''; reset(); resetBtn(); document.getElementById('progressWrap').classList.remove('show');
+    ['step1','step2','step3','step4'].forEach(id => { const el = document.getElementById(id); el.className = 'progress-step'; el.querySelector('.step-icon').textContent = id.replace('step',''); });
+    ['bar1','bar2','bar3','bar4'].forEach(id => { document.getElementById(id).style.width = '0%'; });
+  }
+  function resetBtn() { submitBtn.disabled = false; document.getElementById('btnInner').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg> Generate Content'; }
+  let toastTimer;
+  function showToast(type, icon, msg) { const t = document.getElementById('toast'); document.getElementById('toastIcon').textContent = icon; document.getElementById('toastMsg').textContent = msg; t.className = 'toast ' + type + ' show'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = 'toast ' + type; }, 4000); }
+  const delay = ms => new Promise(r => setTimeout(r, ms));
+</script>
+</body>
+</html>
